@@ -8,7 +8,7 @@ on:
 
 env:
   # ===== EDITE AQUI =====
-  MARCA_NOME: "MinhaMarca"     # nome do app (aparece na janela, no instalador e na pasta de instalação)
+  MARCA_NOME: "ARMIDESK"       # nome do app (aparece na janela, no instalador e na pasta de instalação)
   MARCA_SERVIDOR: ""           # IP ou domínio do seu servidor (hbbs), ex.: acesso.suaempresa.com.br
   MARCA_RELAY: ""              # vazio = usa o mesmo do servidor
   MARCA_CHAVE: ""              # conteúdo do id_ed25519.pub do servidor
@@ -68,6 +68,8 @@ jobs:
           fi
           [ -f marca/icon.png ] && cp marca/icon.png flutter/assets/icon.png
           [ -f marca/logo.png ] && cp marca/logo.png flutter/assets/logo.png
+          [ -f marca/logo_light.png ] && cp marca/logo_light.png flutter/assets/logo_light.png
+          [ -f marca/logo_dark.png ] && cp marca/logo_dark.png flutter/assets/logo_dark.png
           sed -i -e "s/\"RustDesk Remote Desktop\"/\"$MARCA_NOME\"/" \
                  -e "s/\"ProductName\", \"RustDesk\"/\"ProductName\", \"$MARCA_NOME\"/" \
                  -e "s/\"CompanyName\", \"[^\"]*\"/\"CompanyName\", \"$MARCA_NOME\"/" \
