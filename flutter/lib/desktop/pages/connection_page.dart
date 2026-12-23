@@ -7,6 +7,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_hbb/common/widgets/connection_page_title.dart';
 import 'package:flutter_hbb/consts.dart';
+import 'package:flutter_hbb/desktop/pages/desktop_tab_page.dart';
 import 'package:flutter_hbb/desktop/widgets/popup_menu.dart';
 import 'package:flutter_hbb/models/state_model.dart';
 import 'package:get/get.dart';
@@ -20,6 +21,10 @@ import '../../common/widgets/peer_tab_page.dart';
 import '../../common/widgets/autocomplete.dart';
 import '../../models/platform_model.dart';
 import '../../desktop/widgets/material_mod_popup_menu.dart' as mod_menu;
+
+const _kTopBarColor = Color(0xFF24262A);
+const _kTopBarButtonBorder = Color(0xFF4B4E53);
+const _kTopBarIcon = Color(0xFFE6E6E6);
 
 class OnlineStatusWidget extends StatefulWidget {
   const OnlineStatusWidget({Key? key, this.onSvcStatusChanged})
@@ -189,7 +194,10 @@ class _OnlineStatusWidgetState extends State<OnlineStatusWidget> {
 
 /// Connection page for connecting to a remote peer.
 class ConnectionPage extends StatefulWidget {
-  const ConnectionPage({Key? key}) : super(key: key);
+  const ConnectionPage({Key? key, this.leftPane}) : super(key: key);
+
+  /// When set, the page shows the top-bar layout with this pane on the left.
+  final Widget? leftPane;
 
   @override
   State<ConnectionPage> createState() => _ConnectionPageState();
@@ -303,6 +311,8 @@ class _ConnectionPageState extends State<ConnectionPage>
 
   @override
   Widget build(BuildContext context) {
+    final leftPane = widget.leftPane;
+    if (leftPane != null) return _buildTopBarLayout(context, leftPane);
     final isOutgoingOnly = bind.isOutgoingOnly();
     return Column(
       children: [
@@ -390,8 +400,35 @@ class _ConnectionPageState extends State<ConnectionPage>
             getConnectionPageTitle(context, false).marginOnly(bottom: 15),
             Row(
               children: [
-                Expanded(
-                    child: RawAutocomplete<Peer>(
+                Expanded(child: _buildIdAutocomplete(context)),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: 13.0),
+              child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                SizedBox(
+                  height: 28.0,
+                  child: ElevatedButton(
+                    onPressed: () {
+                      onConnect();
+                    },
+                    child: Text(translate("Connect")),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                _buildMoreMenuButton(context),
+              ]),
+            ),
+          ],
+        ),
+      ),
+    );
+    return Container(
+        constraints: const BoxConstraints(maxWidth: 600), child: w);
+  }
+
+  Widget _buildIdAutocomplete(BuildContext context, {bool topBar = false}) {
+    return RawAutocomplete<Peer>(
                   optionsBuilder: (TextEditingValue textEditingValue) {
                     if (textEditingValue.text == '') {
                       _autocompleteOpts = const Iterable<Peer>.empty();
@@ -454,15 +491,25 @@ class _ConnectionPageState extends State<ConnectionPage>
                           enableSuggestions: false,
                           keyboardType: TextInputType.visiblePassword,
                           focusNode: fieldFocusNode,
-                          style: const TextStyle(
-                            fontFamily: 'WorkSans',
-                            fontSize: 22,
-                            height: 1.4,
-                          ),
+                          style: topBar
+                              ? const TextStyle(
+                                  fontFamily: 'WorkSans',
+                                  fontSize: 18,
+                                  height: 1.3,
+                                  color: Colors.black87,
+                                )
+                              : const TextStyle(
+                                  fontFamily: 'WorkSans',
+                                  fontSize: 22,
+                                  height: 1.4,
+                                ),
                           maxLines: 1,
-                          cursorColor:
-                              Theme.of(context).textTheme.titleLarge?.color,
-                          decoration: InputDecoration(
+                          cursorColor: topBar
+                              ? Colors.black87
+                              : Theme.of(context).textTheme.titleLarge?.color,
+                          decoration: topBar
+                              ? _topBarInputDecoration()
+                              : InputDecoration(
                               filled: false,
                               counterText: '',
                               hintText: _idInputFocused.value
@@ -547,27 +594,18 @@ class _ConnectionPageState extends State<ConnectionPage>
                               ))),
                     );
                   },
-                )),
-              ],
-            ),
-            Padding(
-              padding: const EdgeInsets.only(top: 13.0),
-              child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-                SizedBox(
-                  height: 28.0,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      onConnect();
-                    },
-                    child: Text(translate("Connect")),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Container(
-                  height: 28.0,
-                  width: 28.0,
+    );
+  }
+
+  Widget _buildMoreMenuButton(BuildContext context, {bool topBar = false}) {
+    return Container(
+                  height: topBar ? 42.0 : 28.0,
+                  width: topBar ? 42.0 : 28.0,
                   decoration: BoxDecoration(
-                    border: Border.all(color: Theme.of(context).dividerColor),
+                    border: Border.all(
+                        color: topBar
+                            ? _kTopBarButtonBorder
+                            : Theme.of(context).dividerColor),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Center(
@@ -578,9 +616,13 @@ class _ConnectionPageState extends State<ConnectionPage>
                               child: _menuOpen.value
                                   ? Transform.rotate(
                                       angle: pi,
-                                      child: Icon(IconFont.more, size: 14),
+                                      child: Icon(IconFont.more,
+                                          size: 14,
+                                          color: topBar ? _kTopBarIcon : null),
                                     )
-                                  : Icon(IconFont.more, size: 14),
+                                  : Icon(IconFont.more,
+                                          size: 14,
+                                          color: topBar ? _kTopBarIcon : null),
                               onTapDown: (e) {
                                 offset = e.globalPosition;
                               },
@@ -655,14 +697,143 @@ class _ConnectionPageState extends State<ConnectionPage>
                       },
                     ),
                   ),
-                ),
-              ]),
-            ),
-          ],
+                );
+  }
+
+  InputDecoration _topBarInputDecoration() {
+    final border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(8),
+      borderSide: const BorderSide(color: MyTheme.accent, width: 1.5),
+    );
+    return InputDecoration(
+      filled: true,
+      fillColor: Colors.white,
+      counterText: '',
+      hintText: _idInputFocused.value ? null : translate('Enter Remote ID'),
+      hintStyle: const TextStyle(color: Color(0xFF6B7A8A), fontSize: 15),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      border: border,
+      enabledBorder: border,
+      focusedBorder: border.copyWith(
+          borderSide: const BorderSide(color: MyTheme.accent, width: 2)),
+    );
+  }
+
+  Widget _buildTopBarLogo() {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 180, maxHeight: 50),
+      child: Image.asset(
+        'assets/logo_dark.png',
+        fit: BoxFit.contain,
+        errorBuilder: (ctx, error, stackTrace) => Text(
+          bind.mainGetAppNameSync(),
+          style: const TextStyle(
+              color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
         ),
       ),
     );
+  }
+
+  Widget _topBarIconButton(
+      {required IconData icon,
+      required String tooltip,
+      required VoidCallback onTap,
+      bool bordered = true}) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: onTap,
+          child: Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(8),
+              border: bordered ? Border.all(color: _kTopBarButtonBorder) : null,
+            ),
+            child: Icon(icon, color: _kTopBarIcon, size: 20),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTopBar(BuildContext context) {
     return Container(
-        constraints: const BoxConstraints(maxWidth: 600), child: w);
+      height: 72,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: const BoxDecoration(
+        color: _kTopBarColor,
+        border: Border(bottom: BorderSide(color: MyTheme.accent, width: 3)),
+      ),
+      child: Row(
+        children: [
+          _buildTopBarLogo(),
+          const SizedBox(width: 20),
+          Flexible(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: _buildIdAutocomplete(context, topBar: true),
+            ),
+          ),
+          const SizedBox(width: 10),
+          SizedBox(
+            height: 42,
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: MyTheme.accent,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 22),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8)),
+              ),
+              onPressed: () => onConnect(),
+              child: Text(translate('Connect'),
+                  style: const TextStyle(
+                      fontSize: 15, fontWeight: FontWeight.w600)),
+            ),
+          ),
+          const SizedBox(width: 8),
+          _topBarIconButton(
+            icon: Icons.folder_outlined,
+            tooltip: translate('Transfer file'),
+            onTap: () => onConnect(isFileTransfer: true),
+          ),
+          const SizedBox(width: 8),
+          _buildMoreMenuButton(context, topBar: true),
+          const Spacer(),
+          if (!bind.isDisableSettings())
+            _topBarIconButton(
+              icon: Icons.settings_outlined,
+              tooltip: translate('Settings'),
+              onTap: () => DesktopTabPage.onAddSetting(),
+              bordered: false,
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTopBarLayout(BuildContext context, Widget leftPane) {
+    final isOutgoingOnly = bind.isOutgoingOnly();
+    return Column(
+      children: [
+        _buildTopBar(context),
+        Expanded(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              leftPane,
+              const VerticalDivider(width: 1),
+              Expanded(child: PeerTabPage().paddingOnly(left: 16, top: 12)),
+            ],
+          ),
+        ),
+        if (!isOutgoingOnly) const Divider(height: 1),
+        if (!isOutgoingOnly) OnlineStatusWidget()
+      ],
+    );
   }
 }

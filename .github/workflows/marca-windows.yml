@@ -117,6 +117,11 @@ jobs:
         working-directory: flutter
         run: flutter pub get --enforce-lockfile
 
+      - name: Check edited Dart files
+        # Falha cedo (antes dos ~30 min do Rust) se a tela personalizada tiver erro.
+        working-directory: flutter
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings lib/desktop/pages/connection_page.dart lib/desktop/pages/desktop_home_page.dart
+
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
         with:
